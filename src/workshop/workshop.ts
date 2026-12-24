@@ -10,7 +10,7 @@ const assetNames=['workshop','mobile-room','housing','walnut','foreground','loco
 type Asset=typeof assetNames[number];
 type Context=CanvasRenderingContext2D;
 type Motion={phase:number;node:Display;tick:number};
-type Location={station:Station;from:Station|null;at:number;job:number;queue:number};
+type Location={station:Station;job:number;queue:number};
 type Transfer={tail:Point[];arrival:number};
 const assetURL=(name:Asset)=>new URL('workshop/'+name+'.webp',document.baseURI).href;
 const flags={failed:'#ae392b',blocked:'#c38243',degraded:'#ce8b45','under repair':'#9ebcb0',active:'#aac581'} as const;
@@ -191,7 +191,7 @@ export class Workshop {
           const route=track(prior.station,station);
           this.transfers.set(piece.id,{tail:[start,...route.slice(1,-1),to],arrival:event?.tick??tick});
         }
-        this.locations.set(piece.id,{station,from:prior?.station??null,at:event?.tick??tick,job:piece.id,queue:index});
+        this.locations.set(piece.id,{station,job:piece.id,queue:index});
       }else this.locations.set(piece.id,{...prior,queue:index});
     }
     for(const [id,transfer] of this.transfers)if(tick-transfer.arrival>HZ*.48)this.transfers.delete(id);

@@ -89,6 +89,7 @@ function wheelSprite(r:number,n:number,finish:Finish,flywheel:boolean) {
   }else c.arc(0,0,r,0,TAU);
   c.fillStyle=gold;c.fill();c.lineWidth=1;c.strokeStyle='#100c0b';c.stroke();
   for(const radius of [r-4.9,r-6.3]){
+    if(radius<=0)continue;
     c.beginPath();c.arc(0,0,radius,0,TAU);c.strokeStyle=radius<r-6?'#735031':'#e5c27e';c.lineWidth=.65;c.stroke();
   }
   if(r>13){

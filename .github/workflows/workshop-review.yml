@@ -68,7 +68,7 @@ jobs:
       - name: Print compact review thumbnails
         if: always()
         run: |
-          for name in preview after-desktop layout-absurd layout-simple viewport-390x844 cascade-failure recovery diagnostic-failure; do
+          for name in preview after-desktop layout-absurd layout-simple viewport-390x844 viewport-375x667 viewport-844x390 toy-locomotive toy-horse toy-musicBox cascade-failure recovery diagnostic-failure; do
             test -f "evidence/$name.png" || continue
             if [ "$name" = preview ]; then
               image="evidence/$name.png"
