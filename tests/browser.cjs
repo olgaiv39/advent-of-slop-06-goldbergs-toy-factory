@@ -11,16 +11,29 @@ async function waitFor(page, selector, text) {
   await page.waitForFunction(([selector, text]) => document.querySelector(selector)?.textContent.includes(text), [selector, text], timeout);
 }
 async function snap(page, name, fullPage = false) {
-  if (output) await page.screenshot({path:output+'/'+name+'.png', fullPage, animations:'disabled'});
+  if (!output) return;
+  await page.screenshot({path:output+'/'+name+'.png', fullPage, animations:'disabled'});
+  await page.screenshot({path:output+'/'+name+'-review.jpg',type:'jpeg',quality:59,fullPage,animations:'disabled'});
 }
 async function record(browser, name, task) {
   const context = await browser.newContext({viewport:{width:1440,height:900}, acceptDownloads:true,
     ...(captureVideo?{recordVideo:{dir:output+'/video',size:{width:1280,height:800}}}:{})});
   const page = await context.newPage();
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => {errors.push(e.message);console.error('Browser error:',e.stack);});
   page.on('console', m => {if(m.type()==='error')errors.push(m.text());});
   try {await open(page); await task(page); assert.deepEqual(errors,[]);}
+  catch(error){
+    console.error('Browser state at failure:',await page.evaluate(()=>({
+      frames:{...document.querySelector('#room').dataset},
+      ready:document.readyState, hidden:document.hidden,
+      camera:document.querySelector('#room').getBoundingClientRect().toJSON(),
+      feedback:document.querySelector('#feedback').textContent,
+      play:document.querySelector('#play-label').textContent,
+    })));
+    if(output)await snap(page,'diagnostic-failure');
+    throw error;
+  }
   finally {
     const video = page.video();
     await context.close();
@@ -72,7 +85,8 @@ async function camera(page) {
   const room=page.locator('#room');
   const scale=Number(await room.getAttribute('data-scale'));
   await page.click('#zoom-in');
-  await page.waitForFunction(n=>Number(document.querySelector('#room').dataset.scale)>n,scale);
+  console.log('Camera before zoom:',scale);
+  await page.waitForFunction(n=>Number(document.querySelector('#room').dataset.scale)>n+.01,scale,{timeout:8000});
   const c=page.locator('#factory-map');
   const bounds=await c.boundingBox();
   const previous=await room.getAttribute('data-pan');

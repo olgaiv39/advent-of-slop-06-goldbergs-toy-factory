@@ -68,13 +68,12 @@ jobs:
       - name: Print compact review thumbnails
         if: always()
         run: |
-          for name in preview after-desktop layout-absurd layout-simple viewport-390x844 cascade-failure recovery; do
+          for name in preview after-desktop layout-absurd layout-simple viewport-390x844 cascade-failure recovery diagnostic-failure; do
             test -f "evidence/$name.png" || continue
             if [ "$name" = preview ]; then
               image="evidence/$name.png"
             else
-              image="$RUNNER_TEMP/$name.jpg"
-              ffmpeg -y -loglevel error -i "evidence/$name.png" -vf "scale='min(850,iw)':-1" -q:v 5 "$image"
+              image="evidence/$name-review.jpg"
             fi
             base64 -w 42000 "$image" | awk -v n="$name" '{printf "CLOCKWORK_CAPTURE=%s:%s:%s\n", n, NR, $0}'
           done

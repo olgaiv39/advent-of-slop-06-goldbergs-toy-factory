@@ -149,3 +149,23 @@ footer {color:#a3977e;padding-top:15px}
 .delivery[aria-expanded=true] img {width:clamp(115px,16vw,216px);height:clamp(72px,12vw,138px);padding:4px}
 .delivery[aria-expanded=true] strong {display:block;font-size:clamp(15px,1.9vw,25px);line-height:1.04}
 .delivery[aria-expanded=true] small {font-size:11px;margin-top:3px}
+
+.window-weather {
+  position:absolute;display:block;pointer-events:none;opacity:.34;overflow:hidden;
+  -webkit-mask-image:radial-gradient(ellipse,#000 38%,#000b 67%,transparent 100%);
+  mask-image:radial-gradient(ellipse,#000 38%,#000b 67%,transparent 100%);
+}
+.upper-window {left:16%;right:16%;top:7%;height:28%}
+.west-window {left:14%;width:17%;top:40%;height:20%}
+.east-window {right:14%;width:17%;top:40%;height:20%}
+.window-weather::before {
+  content:"";position:absolute;inset:-72px -10px -8px;
+  background-image:radial-gradient(circle,#fff6d5 0 0.7px,transparent 1.4px),
+    radial-gradient(circle,#afcfde 0 1px,transparent 1.6px),radial-gradient(circle,#e8dcb9 0 .6px,transparent 1.2px);
+  background-size:43px 54px,61px 71px,37px 38px;
+  background-position:0 12px,31px 40px,11px 6px;
+  animation:window-snow 8s linear infinite;
+}
+@keyframes window-snow {from {transform:translate(-5px,0)}to {transform:translate(6px,55px)}}
+@media (max-width:600px) {.window-weather{display:none}}
+@media (prefers-reduced-motion:reduce) {.window-weather::before{animation:none}}

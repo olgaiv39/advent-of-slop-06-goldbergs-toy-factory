@@ -21,7 +21,9 @@ export const markup=`
       <button id="fullscreen" class="icon-button" type="button" aria-label="Fullscreen workshop" title="Fullscreen workshop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
     </div>
     <div id="room" class="room">
-      <div class="room-back" aria-hidden="true"></div>
+      <div class="room-back" aria-hidden="true">
+        <i class="window-weather upper-window"></i><i class="window-weather west-window"></i><i class="window-weather east-window"></i>
+      </div>
       <canvas id="factory-map" role="application" aria-label="Workshop camera. Use arrows to pan, plus and minus to zoom, or focus a station from the labels." tabindex="0"></canvas>
       <div id="station-labels" class="station-labels" aria-label="Workshop stations"></div>
       <div class="scene-hud">
