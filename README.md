@@ -1,10 +1,14 @@
 # The Machine That Fixes Itself
 
-An unnecessarily complicated Christmas factory for [Advent of AI Slop, Day 6](https://advent-of-slop.quesma.com). This Phase 1 technical preview runs a deterministic reliability experiment in your browser. A marble releases a real simulated latch, toy orders compete for equipment, and a planner tries to recover production from the evidence you give it.
+![The Christmas clockwork workshop](./public/preview.png)
 
-[Open the technical preview](https://olgaiv39.github.io/advent-of-slop-06-goldbergs-toy-factory/) · [Validation and benchmark](./docs/validation.md) · [Phase 2 handoff](./PHASE-2.md)
+An unnecessarily complicated Christmas factory for [Advent of AI Slop, Day 6](https://advent-of-slop.quesma.com). Bring an 1890 clockmaker’s workshop to life, follow wooden toys down the line, sabotage a mechanism and see whether an engine-generated repair plan restores production.
 
-Start the machine, select a mechanism and inject a fault. Follow the event log, inspect the diagnostic hypotheses, then find and apply a repair plan. The €500 challenge compares your actions with the planner on held-out simulated trials. Configuration and run JSON support deterministic replay.
+[Live application](https://olgaiv39.github.io/advent-of-slop-06-goldbergs-toy-factory/) · [Workshop guide](./docs/interaction.md) · [Engineering validation](./docs/validation.md) · [Phase 3 handoff](./PHASE-3.md)
+
+- **Watch** the marble trigger and follow work through three layouts. Pan or zoom to inspect the mechanism.
+- **Break** a station, then see the symptoms and dependency paths.
+- **Repair** using ranked hypotheses and a costed plan. Open the **Engineering lab** for the event log, configuration exports, paired trials and the €500 challenge.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -14,8 +18,8 @@ pnpm build
 pnpm benchmark
 ```
 
-[Architecture](./docs/architecture.md) · [Mechanics](./docs/mechanics.md) · [Production](./docs/production-model.md) · [Diagnosis](./docs/fault-diagnosis.md) · [Recovery](./docs/recovery-planning.md) · [Statistics](./docs/statistical-methods.md) · [Limitations](./docs/limitations.md)
+[Rendering](./docs/rendering.md) · [Performance](./docs/performance.md) · [Mechanics](./docs/mechanics.md) · [Recovery](./docs/recovery-planning.md) · [Statistics](./docs/statistical-methods.md)
 
-The schematic, equations and synthetic inputs were created for this project. The Advent badge and Pages workflow originate in the [Quesma Advent template](https://github.com/QuesmaOrg/advent-of-slop-template). The physics notes link to the two libraries evaluated during development. OpenAI GPT‑6 worked through Codex. Session token totals were unavailable.
+## Credits
 
-All simulation, costs and fault rates are illustrative. No account, external data or network requests are needed to run experiments after the site loads.
+The workshop plates and sprites are original OpenAI ImageGen artwork. GPT‑6 in Codex implemented the workshop and test suite. Session token totals were unavailable. The Advent badge and Pages workflow originate in the [Quesma Advent template](https://github.com/QuesmaOrg/advent-of-slop-template). The engineering inputs and reliability estimates are illustrative.
