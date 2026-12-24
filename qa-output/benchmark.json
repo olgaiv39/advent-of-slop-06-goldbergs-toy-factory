@@ -1,19 +1,19 @@
 {
   "environment": {
     "node": "v26.12.1",
-    "platform": "linux 7.0.0-1024-azure",
-    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "platform": "linux 7.0.0-1021-aws",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
     "logicalCores": 4
   },
   "fixedStepAndSnapshots": {
-    "ms": 249,
+    "ms": 279.34,
     "result": {
       "ticks": 32600,
       "first": 3260
     }
   },
   "diagnostics": {
-    "ms": 56.34,
+    "ms": 61.48,
     "result": {
       "total": 72,
       "singles": 48,
@@ -149,7 +149,7 @@
     }
   },
   "silentSensor": {
-    "planningMs": 8.51,
+    "planningMs": 9.32,
     "plan": {
       "actions": [
         {
@@ -228,7 +228,7 @@
     }
   },
   "cascade": {
-    "planningMs": 33.33,
+    "planningMs": 39.51,
     "plan": {
       "actions": [
         {
@@ -311,7 +311,7 @@
     }
   },
   "cascade1000": {
-    "ms": 588.27,
+    "ms": 638.43,
     "result": {
       "plan": {
         "actions": [
@@ -473,7 +473,7 @@
     }
   },
   "oneToy10000": {
-    "ms": 517.74,
+    "ms": 518.64,
     "result": {
       "plan": {
         "actions": [],
@@ -595,7 +595,7 @@
     }
   },
   "shortDeadline1000": {
-    "ms": 633.75,
+    "ms": 691.63,
     "result": {
       "plan": {
         "actions": [
@@ -757,7 +757,7 @@
     }
   },
   "layouts1000": {
-    "ms": 579.05,
+    "ms": 610.33,
     "result": [
       {
         "layout": "simple",
