@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
+const os = require('node:os');
 const { chromium } = require('playwright');
 
 const live = process.env.FACTORY_URL || 'http://127.0.0.1:4173/advent-of-slop-06-goldbergs-toy-factory/';
@@ -142,7 +143,7 @@ async function nominal(browser) {
     await page.click('#step');
     assert.equal(await page.locator('#clock').textContent(),'0.01 s');
     await page.click('#play');
-    const figures=await perf(page);
+    const figures={...await perf(page),cpu:os.cpus()[0]?.model,logicalCores:os.cpus().length,kernel:os.release(),viewport:'1440 × 900'};
     console.log('CLOCKWORK_PERFORMANCE='+JSON.stringify(figures));
     if(output)await fs.writeFile(output+'/performance.json',JSON.stringify(figures,null,2));
     await page.click('#play');
@@ -247,12 +248,12 @@ async function viewports(browser) {
     const page=await browser.newPage({viewport:{width,height},isMobile:touch,hasTouch:touch,reducedMotion:'reduce'});
     await open(page);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-    await page.locator('[data-level="2"]').click();
+    await page.locator('.floor-nav [data-level="2"]').click();
     await page.locator('#break-mode').click();
     await page.locator('#previous-station').click();
     assert.equal(await page.locator('#component').inputValue(),'hopper');
     await page.locator('#watch-mode').click();
-    await page.locator('[data-level="0"]').click();
+    await page.locator('.floor-nav [data-level="0"]').click();
     if(width===390){
       const ctx=await page.context().newCDPSession(page);
       const rect=await page.locator('#factory-map').boundingBox();
@@ -263,7 +264,7 @@ async function viewports(browser) {
       await ctx.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:touches(65)});
       await ctx.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       await page.waitForFunction(n=>Number(document.querySelector('#room').dataset.scale)>n,scale,timeout);
-      await page.locator('[data-level="0"]').click();
+      await page.locator('.floor-nav [data-level="0"]').click();
     }
     await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     await snap(page,'viewport-'+width+'x'+height);

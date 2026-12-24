@@ -42,7 +42,7 @@ jobs:
       - run: pnpm build
       - name: Open the production build in Chromium
         run: |
-          npm install --prefix "$RUNNER_TEMP/clockwork-qa" playwright --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/clockwork-qa" playwright @ffmpeg-installer/linux-x64 --no-audit --no-fund
           export NODE_PATH="$RUNNER_TEMP/clockwork-qa/node_modules"
           export CHROME_BIN="$(command -v google-chrome)"
           runner="$RUNNER_TEMP/clockwork-qa/node_modules/.bin/playwright"
@@ -59,6 +59,11 @@ jobs:
             sleep 1
           done
           node tests/browser.cjs
+          ffmpeg="$RUNNER_TEMP/clockwork-qa/node_modules/@ffmpeg-installer/linux-x64/ffmpeg"
+          for clip in normal-production failure-and-recovery packaging; do
+            "$ffmpeg" -y -loglevel error -i "evidence/$clip.webm" -t 25 -c copy "evidence/$clip-short.webm"
+            "$ffmpeg" -y -loglevel error -i "evidence/$clip-short.webm" -vf 'fps=1/3,scale=336:-2,tile=3x2' -frames:v 1 "evidence/sequence-$clip-review.jpg"
+          done
       - name: Record reviewed commit
         if: always()
         run: |
@@ -68,8 +73,8 @@ jobs:
       - name: Print compact review thumbnails
         if: always()
         run: |
-          for name in preview after-desktop layout-absurd layout-simple viewport-390x844 viewport-375x667 viewport-844x390 toy-locomotive toy-horse toy-musicBox cascade-failure recovery diagnostic-failure; do
-            test -f "evidence/$name.png" || continue
+          for name in preview after-desktop layout-absurd layout-simple viewport-390x844 viewport-375x667 viewport-844x390 toy-locomotive toy-horse toy-musicBox cascade-failure recovery diagnostic-failure sequence-normal-production sequence-failure-and-recovery sequence-packaging; do
+            test -f "evidence/$name.png" || test -f "evidence/$name-review.jpg" || continue
             if [ "$name" = preview ]; then
               image="evidence/$name.png"
             else
@@ -83,7 +88,8 @@ jobs:
           name: clockwork-workshop-evidence
           path: |
             evidence/*.png
-            evidence/*.webm
+            evidence/*-short.webm
+            evidence/sequence-*.jpg
             evidence/*.json
           retention-days: 30
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f

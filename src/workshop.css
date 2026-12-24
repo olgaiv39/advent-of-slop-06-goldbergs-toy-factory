@@ -33,14 +33,14 @@ h1,h2,h3 {font-family:var(--display)}
 .index-separator,.meter-divider {width:1px;background:#7c6347;height:12px;display:inline-block}
 .icon-button {display:grid;place-items:center;min-width:36px;padding:2px}
 .icon-button svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5}
-.room {position:relative;aspect-ratio:1600/642;max-height:calc(100svh - 270px);min-height:290px;isolation:isolate;overflow:hidden;background:#191912}
+.room {position:relative;aspect-ratio:1600/642;max-height:calc(100svh - 333px);min-height:290px;isolation:isolate;overflow:hidden;background:#191912}
 .room-back {position:absolute;inset:0;background:#241914 var(--workshop-room,none) center / 100% 100% no-repeat}
 .room-back::after {content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0b0c0b44 2%,transparent 23%,#1a120f0a 70%,#1e140d40),radial-gradient(ellipse at 49% 54%,transparent 48%,#100e0b65);pointer-events:none}
 #factory-map {position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-3px;-webkit-tap-highlight-color:transparent}
 #factory-map:active {cursor:grabbing}
 .station-labels {position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .station-label {position:absolute;left:0;top:0;pointer-events:auto;min-height:20px;white-space:nowrap;line-height:1;letter-spacing:.035em;font:600 clamp(7px,.73vw,11px) var(--display);padding:3px 5px;
-  color:#efd9a5;background:#2c2319eb;border:1px solid #a2804a;border-radius:2px;box-shadow:0 1px 5px #110c09a6;color-scheme:dark;max-width:118px;overflow:hidden;text-overflow:ellipsis}
+  color:#efd9a5;background:#2c2319eb;border:1px solid #a2804a;border-radius:2px;box-shadow:0 1px 5px #110c09a6;color-scheme:dark;max-width:min(142px,13vw);overflow:hidden;text-overflow:ellipsis}
 .station-label[data-visible=false] {opacity:0;pointer-events:none}
 .station-label[aria-pressed=true] {border-color:#ebc480;color:#ffedc8;background:#513a23}
 .station-label[data-state=failed] {border-color:#cd6c4a;color:#ffb598}.station-label[data-state="under repair"] {border-color:#a1bb98;color:#d4e5ac}
@@ -84,6 +84,12 @@ footer {color:#a3977e;padding-top:15px}
   #app {width:calc(100% - 34px)}
   .workshop-console {flex-wrap:wrap}
 }
+@media (min-width:861px) and (max-height:810px) {
+  #app {padding-top:31px}
+  .masthead {padding:8px 0 15px}
+  .masthead h1 {font-size:clamp(43px,4.7vw,72px)}
+  .entry-actions {margin-top:11px}
+}
 @media (max-width:860px) {
   .workbenches:has(#lab:not([hidden])):has(#inspector:not([hidden])) {grid-template-columns:minmax(0,1fr)}
   .room {max-height:67svh;min-height:280px}
@@ -107,7 +113,7 @@ footer {color:#a3977e;padding-top:15px}
   .status-lamp,.stamp-stat {font-size:9px;padding:4px}
   .camera-controls {right:5px;bottom:5px}
   .camera-controls button {min-height:36px}
-  .station-label {font-size:9px;min-height:26px;padding:5px}
+  .station-label {font-size:9px;min-height:26px;max-width:120px;padding:5px}
   .workshop-console {padding:5px;gap:5px;align-items:center}
   .console-settings,.floor-nav {gap:3px 5px}
   .workshop-console button,.workshop-console select {min-height:35px}
