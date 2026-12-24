@@ -1,0 +1,12 @@
+# Phase 2 handoff
+
+The replacement renderer should read `FactoryEngine.topology` and `engine.display()`. The topology provides stable component IDs, ordered stages, resource groups and typed edges. Display observations include state, signal, progress in [0,1], queued count, workpiece ID and an optional physical pose. `engine.history()` provides stable event and cause IDs for timestamped effects. Never drive engine transitions from a render callback for an individual mechanism.
+
+- Entry points are `new FactoryEngine(config)`, `advance(integerTicks)`, `inject(fault)`, `schedule(actions)`, `metrics()` and `replayConfig()`. The UI in `src/main.ts` owns the rendering clock and replaces the engine on reset, configuration import and replay.
+- The existing SVG adapter is `src/ui/schematic.ts`. Replace its layout and drawing methods while preserving station selection, responsive layout, focus, keyboard controls and reduced-motion behaviour.
+- The ramp ball coordinate spans 0–0.82 m. Physical ball spin is radians, the radius is 0.022 m, and the hinge has a 0.091 m contact arm. Positive lever angle moves toward release. The spring and lever are limited to 0–0.62 rad, with a 0.18 rad trigger. Use the actual simulated ball position and hinge angle. Discrete station animation can follow active progress and workpiece handoffs.
+- The shared catalog and edges live in `src/engine/factory.ts`. It includes 8, 14 and 22 mechanisms, with recipes for the locomotive, horse and wind-up box. Use IDs such as `ramp`, `gear`, `hoist`, `spring`, `inspect`, `audit` and `chute` as scene anchors.
+- The five saved scenarios cover the nominal line, ramp friction, missing gauge readings, a cascade and layout comparison. `diagnose(topology, observations)` and `planRecovery(publicContext, observations)` consume public snapshots only. Keep the existing worker for planning and trials.
+- The automated recovery and reliability benchmark results are in [validation](./docs/validation.md). See [limitations](./docs/limitations.md) for assumptions and unresolved research questions.
+
+Phase 2 work includes illustrated station silhouettes, original workshop composition and materials, recognisable toy workpieces in motion, continuity through handoffs, and responsive camera framing for all layouts. Use event-driven timing for transfer, release, packaging and dispatch. The existing mechanical and production model already supplies this sequence.

@@ -1,11 +1,13 @@
 {
-  "name": "advent-of-slop-entry",
+  "name": "machine-that-fixes-itself",
   "type": "module",
   "private": true,
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "tsc -p tsconfig.engine.json && node --test tests/*.test.mjs",
+    "benchmark": "tsc -p tsconfig.engine.json && node tools/benchmark.mjs"
   },
   "packageManager": "pnpm@11.5.2",
   "devDependencies": {

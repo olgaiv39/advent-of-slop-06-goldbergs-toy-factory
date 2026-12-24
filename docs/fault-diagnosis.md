@@ -1,0 +1,9 @@
+# Fault diagnosis
+
+Injectable conditions include jammed gear, increased friction, broken conveyor, missing counterweight, weak spring, reduced motor speed, mechanical obstruction, misaligned routing gate, delayed sensor, missing signal, incorrect reading, power interruption and quality inspection failure. Each compatible station accepts a severity from 0.05 to 1. Faults can be permanent or expire at a specified tick. The fault calendar and internal labels belong to the simulation.
+
+The diagnostic function receives a topology and a separate, public view of the state. Inputs include operational states, categorical readings, seeded variation in relative drive speed, sampling delay, missing signals, an optional inspection-probe reading and observed dependency symptoms. The simulated sensor categories remain idealised. More than one fault type can generate the same symptom. The diagnostic module receives no fault schedule, hidden labels or ground-truth outcomes.
+
+The algorithm ranks up to 18 plausible individual candidates, combines them across stations in pairs and considers selected triples when there are at least three distinct local anomalies. It adds evidence for matching readings and dependency symptoms, penalises contradictory and unexplained readings, and applies a complexity penalty. Shared power loss predicts corroborating symptoms across the drive group. A score gap below 1.6 marks an ambiguous ranking. Scores express consistency and have no probability interpretation.
+
+The baseline takes the earliest locally abnormal station and the first compatible fault type. Exact benchmark matching requires all actual component-and-fault pairs. The held-out diagnostic suite has 48 single faults and 24 two-fault cases, with seeded telemetry erasures in a subset. See [validation](./validation.md) for scores.
