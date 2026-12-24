@@ -46,6 +46,8 @@ async function open(page) {
   await page.waitForSelector('[data-node="ramp"]');
   await page.waitForFunction(()=>Number(document.querySelector('#room')?.dataset.frame)>0);
   assert.match(await page.title(), /Machine That Fixes Itself/);
+  const fillsFrame=await page.locator('#room').evaluate(room=>room.clientWidth>=room.parentElement.clientWidth-2);
+  assert.equal(fillsFrame,true,'the scene fills the workshop frame at this viewport');
 }
 async function lab(page) {
   if (!await page.locator('#lab').isVisible()) await page.click('#lab-open');
