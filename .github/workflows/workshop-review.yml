@@ -1,0 +1,88 @@
+name: Review the clockwork workshop
+on:
+  push:
+    branches: [feature/clockwork-workshop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      VITE_SITE_URL: https://olgaiv39.github.io/advent-of-slop-06-goldbergs-toy-factory
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Test and compare engineering outputs
+        run: |
+          pnpm test
+          mkdir -p "$RUNNER_TEMP/phase-one" "$PWD/evidence"
+          git archive origin/main src/engine tools/benchmark.mjs package.json tsconfig.engine.json | tar -xf - -C "$RUNNER_TEMP/phase-one"
+          "$PWD/node_modules/.bin/tsc" -p "$RUNNER_TEMP/phase-one/tsconfig.engine.json"
+          node "$RUNNER_TEMP/phase-one/tools/benchmark.mjs" > "$PWD/evidence/phase-one.json"
+          node tools/benchmark.mjs > "$PWD/evidence/phase-two.json"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const ignored = new Set(['environment','ms','planningMs']);
+          const report = name => JSON.parse(readFileSync('evidence/'+name+'.json'),(key,value)=>ignored.has(key)?undefined:value);
+          assert.deepEqual(report('phase-one'),report('phase-two'));
+          console.log('Phase 1 and Phase 2 produced identical numerical benchmark results.');
+          JS
+      - run: pnpm build
+      - name: Open the production build in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/clockwork-qa" playwright --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/clockwork-qa/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          runner="$RUNNER_TEMP/clockwork-qa/node_modules/.bin/playwright"
+          if [ -z "$CHROME_BIN" ]; then "$runner" install --with-deps chromium; fi
+          "$runner" install ffmpeg
+          export CAPTURE_DIR="$PWD/evidence" RECORD_FACTORY=1
+          mkdir -p "$RUNNER_TEMP/site/advent-of-slop-06-goldbergs-toy-factory"
+          cp -a dist/. "$RUNNER_TEMP/site/advent-of-slop-06-goldbergs-toy-factory/"
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" >"$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..15}; do
+            curl -fsS http://127.0.0.1:4173/advent-of-slop-06-goldbergs-toy-factory/ >/dev/null && break
+            sleep 1
+          done
+          node tests/browser.cjs
+      - name: Print compact review thumbnails
+        if: always()
+        run: |
+          for name in preview after-desktop layout-absurd layout-simple viewport-390x844 cascade-failure recovery; do
+            test -f "evidence/$name.png" || continue
+            if [ "$name" = preview ]; then
+              image="evidence/$name.png"
+            else
+              image="$RUNNER_TEMP/$name.jpg"
+              ffmpeg -y -loglevel error -i "evidence/$name.png" -vf "scale='min(850,iw)':-1" -q:v 5 "$image"
+            fi
+            base64 -w 42000 "$image" | awk -v n="$name" '{printf "CLOCKWORK_CAPTURE=%s:%s:%s\n", n, NR, $0}'
+          done
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        if: always()
+        with:
+          name: clockwork-workshop-evidence
+          path: |
+            evidence/*.png
+            evidence/*.webm
+            evidence/*.json
+          retention-days: 30
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: clockwork-workshop-static-preview
+          path: dist/
+          retention-days: 30

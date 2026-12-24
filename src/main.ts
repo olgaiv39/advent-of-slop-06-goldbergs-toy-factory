@@ -1,4 +1,5 @@
 import './style.css';
+import './workshop.css';
 import { actions, actionCost, canAct, modelVersion, preset, scenarioInfo, scenarios, validateConfig } from './engine/config.js';
 import type { Action, ActionKind, Configuration, Scenario } from './engine/config.js';
 import { diagnose } from './engine/diagnostics.js';
@@ -13,11 +14,10 @@ import { decodeConfig, encodeConfig, exportRun, savedKey } from './engine/record
 import { compatible, faults } from './engine/reliability.js';
 import type { FaultKind } from './engine/reliability.js';
 import { markup } from './ui/layout.js';
-import { Schematic } from './ui/schematic.js';
+import { Workshop, workshopAsset } from './workshop/workshop.js';
 import type { Job } from './worker.js';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const svg = (id: string) => document.querySelector<SVGSVGElement>('#' + id)!;
 const select = (id: string) => el<HTMLSelectElement>(id);
 const input = (id: string) => el<HTMLInputElement>(id);
 const button = (id: string) => el<HTMLButtonElement>(id);
@@ -58,7 +58,53 @@ let playing = false, previous = 0, lastDraw = 0, carry = 0, lastEvent = -1;
 let worker: Worker | null = null, workerKind: Job['kind'] | null = null, plan: Plan | null = null;
 let cart: Action[] = [];
 let lastStudy: unknown = null;
-const schematic = new Schematic(svg('factory-map'), svg('mechanics-view'), inspect);
+type Mode = 'watch' | 'break' | 'repair';
+let mode: Mode = 'watch';
+let inferred: string[] = [];
+const room = el('room'), root = el('app');
+const followSelect = select('follow');
+room.style.setProperty('--workshop-room', 'url("' + workshopAsset('workshop') + '")');
+room.style.setProperty('--mobile-room', 'url("' + workshopAsset('mobile-room') + '")');
+const workshop = new Workshop(room, el<HTMLCanvasElement>('factory-map'), el('station-labels'), stationClick,
+  () => {followSelect.value = '';}, (piece, product) => {
+    el<HTMLImageElement>('delivery-img').src = workshopAsset(product);
+    el<HTMLImageElement>('delivery-img').alt = toys[product].name;
+    say('delivery-title', toys[product].name);
+    say('delivery-note', 'Toy ' + piece.id + ' wrapped and dispatched');
+    el('delivery').hidden = false;
+  });
+const faultNames: Record<FaultKind, string> = {
+  jam:'Jam the gears', friction:'Increase friction', belt:'Break the conveyor', weight:'Remove the counterweight',
+  spring:'Loosen the spring', slow:'Slow the motor', obstruction:'Block the mechanism', gate:'Bend the routing gate',
+  late:'Delay the sensor', silent:'Disconnect the sensor', reading:'Feed a false reading', power:'Cut the power', quality:'Misalign the inspection gauge',
+};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const scrollToPanel = (id: string) => el(id).scrollIntoView({block:'nearest',behavior:reduceMotion.matches?'instant':'smooth'});
+
+function setMode(next: Mode, scroll = false) {
+  mode = next;
+  for (const id of ['watch','break','repair']) button(id + '-mode').setAttribute('aria-pressed',String(id === next));
+  el('inspector').hidden = next === 'watch';
+  el('inspector').dataset.mode = next;
+  root.dataset.inspection = String(next !== 'watch');
+  say('inspection-mode', next === 'repair' ? 'Repair bench' : 'On the workbench');
+  if (next === 'repair') showDiagnosis();
+  if (scroll && next !== 'watch' && innerWidth <= 1050 && !document.fullscreenElement) scrollToPanel('inspector');
+}
+function stationClick(id: string) {
+  inspect(id);
+  if (mode === 'watch') setMode('break',true);
+  else if (mode === 'repair') showDiagnosis();
+}
+function updateFaultButton() {
+  const name = select('fault').value as FaultKind;
+  say('inject', faultNames[name] ?? 'Apply fault');
+}
+function toggleLab(open: boolean) {
+  el('lab').hidden = !open;
+  button('lab-open').setAttribute('aria-expanded',String(open));
+  if (open) {draw();scrollToPanel('lab');}
+}
 
 function cleanReference() {
   return new FactoryEngine({...engine.replayConfig(), stochastic: false, faults: [], interventions: []}, false);
@@ -84,8 +130,9 @@ function inspect(id: string) {
   if (!node) return;
   selected = id;
   select('component').value = id;
-  schematic.select(id);
-  populate('fault', compatible(node).map(kind => [kind, faults[kind].label]));
+  workshop.select(id);
+  populate('fault', compatible(node).map(kind => [kind, faultNames[kind]]));
+  updateFaultButton();
   populate('manual-action', (Object.keys(actions) as ActionKind[]).filter(kind => canAct({kind, node: id}, engine.topology))
     .map(kind => [kind, actions[kind].label]));
   updateAction();
@@ -107,11 +154,17 @@ function clearPlan() {
   button('apply').disabled = true;
   el('plan-results').hidden = true;
   el('diagnosis-results').hidden = true;
+  inferred = [];
+  workshop.inference([]);
 }
 function start(config: Configuration) {
   endWorker();
   setPlaying(false);
   engine = new FactoryEngine(config);
+  workshop.sync(engine);
+  el('delivery').hidden = true;
+  say('workshop-layout',shorten(engine.topology.id));
+  say('workshop-count',engine.topology.nodes.length + ' mechanisms');
   reference = cleanReference();
   carry = 0;
   lastEvent = -1;
@@ -128,7 +181,9 @@ function start(config: Configuration) {
 function setPlaying(next: boolean) {
   playing = next;
   previous = 0;
-  say('play', next ? 'Pause' : engine.tick ? 'Resume' : 'Start machine');
+  say('play-label', next ? 'Pause' : engine.tick ? 'Resume' : 'Start the machine');
+  say('play-small', next ? 'Pause' : engine.tick ? 'Resume' : 'Start');
+  button('play').dataset.playing = String(next);
 }
 function drawLog() {
   const entries = engine.history();
@@ -160,8 +215,9 @@ function draw() {
   say('unfinished', String(stats.unfinished));
   say('rejected', String(stats.scrap + stats.defective));
   say('cash', money(engine.cash));
+  room.dataset.stalled = String(engine.isDeadlocked);
   say('active-stage', engine.isDeadlocked ? 'Line stalled' : stats.success ? 'Order complete' :
-    engine.stopped ? 'Deadline reached' : active.length ? active.map(o => nodeName(o.id)).slice(0, 3).join(' · ') : 'Line ready');
+    engine.stopped ? 'Deadline reached' : engine.tick === 0 ? 'Ready to wind' : active.length ? nodeName(active.find(o => o.id === 'ramp')?.id ?? active[0]!.id) : 'Line ready');
   say('flow-status', stats.throughput.toFixed(1) + ' correct toys/min · ' + stats.energyJ.toFixed(1) + ' J energy proxy · ' +
     (stats.downtime).toFixed(1) + ' s blocked or stalled');
   say('detail-title', nodeName(selected));
@@ -175,12 +231,13 @@ function draw() {
   reference.advance(Math.max(0, engine.tick - reference.tick));
   say('loss', Math.max(0, reference.metrics().correct - stats.correct) + ' fewer correct toys than clean reference');
   button('play').disabled = engine.stopped;
+  button('play-small').disabled = engine.stopped;
   button('step').disabled = engine.stopped || playing;
   button('inject').disabled = engine.stopped || !select('fault').value;
   button('manual-apply').disabled = engine.stopped;
   button('apply').disabled = engine.stopped || !plan?.actions.length;
-  schematic.draw(engine);
-  if (!el('events-panel').hidden) drawLog();
+  workshop.sync(engine);
+  if (!el('lab').hidden && !el('events-panel').hidden) drawLog();
 }
 function frame(now: number) {
   if (playing && !document.hidden) {
@@ -190,13 +247,14 @@ function frame(now: number) {
       if (carry >= 1) {
         const whole = Math.floor(carry);
         engine.advance(whole);
+        workshop.sync(engine);
         carry -= whole;
       }
       if (engine.awaitingIntervention || engine.stopped) {
         setPlaying(false);
         draw();
         if (engine.isDeadlocked && !engine.stopped) notice('The line stalled. Inspect the symptoms and find a recovery.');
-      } else if (now - lastDraw >= 32) {
+      } else if (now - lastDraw >= 70) {
         draw();
         lastDraw = now;
       }
@@ -207,6 +265,8 @@ function frame(now: number) {
 
 function showDiagnosis() {
   const found = diagnose(engine.topology, engine.observations());
+  inferred = found.ranked[0]?.causes.map(c => c.node) ?? [];
+  workshop.inference(inferred,plan?.actions.map(action => action.node));
   const result = el('diagnosis-results');
   result.hidden = false;
   result.replaceChildren(create('h3', 'Diagnostic hypotheses'));
@@ -227,6 +287,7 @@ function showDiagnosis() {
 }
 function showPlan(result: Plan) {
   plan = result;
+  workshop.inference(inferred,result.actions.map(action => action.node));
   const output = el('plan-results');
   output.hidden = false;
   output.replaceChildren(create('h3', shorten(result.status)),
@@ -243,7 +304,7 @@ function setTab(tab: string) {
     control.setAttribute('aria-pressed', String(active));
     el(control.dataset.tab + '-panel').hidden = !active;
   }
-  if (tab === 'events') drawLog();
+  if (tab === 'events' && !el('lab').hidden) drawLog();
 }
 function tableRow(container: HTMLElement, tag: string, values: string[]) {
   const row = document.createElement('tr');
@@ -335,7 +396,58 @@ start(initial);
 if (startupMessage) notice(startupMessage);
 requestAnimationFrame(frame);
 document.addEventListener('visibilitychange', () => {previous = 0;});
-bind('play', () => {if (!playing && workerKind === 'plan') endWorker(); if (!playing && plan) clearPlan(); setPlaying(!playing); draw();});
+function togglePlay() {
+  if (!playing && workerKind === 'plan') endWorker();
+  if (!playing && plan) clearPlan();
+  setPlaying(!playing);
+  draw();
+}
+bind('play',togglePlay);
+bind('play-small',togglePlay);
+bind('explore', () => {setMode('watch');scrollToPanel('workshop');workshop.focus(selected);});
+bind('break-open', () => setMode('break',true));
+bind('watch-mode', () => setMode('watch'));
+bind('break-mode', () => setMode('break',true));
+bind('repair-mode', () => setMode('repair',true));
+bind('close-inspector', () => {setMode('watch');button('watch-mode').focus();});
+bind('lab-open', () => toggleLab(el('lab').hidden));
+bind('close-lab', () => {toggleLab(false);button('lab-open').focus();});
+bind('zoom-in', () => {workshop.camera.manual();workshop.camera.zoom(1.26);});
+bind('zoom-out', () => {workshop.camera.manual();workshop.camera.zoom(.79);});
+bind('overview', () => {workshop.camera.manual();workshop.overview();});
+bind('station-focus', () => {workshop.camera.manual();workshop.focus(selected);});
+bind('previous-station', () => stepStation(-1));
+bind('next-station', () => stepStation(1));
+function stepStation(direction: number) {
+  const nodes=engine.topology.nodes;
+  const i=nodes.findIndex(n => n.id===selected);
+  inspect(nodes[(i+direction+nodes.length)%nodes.length]!.id);
+  if(mode==='repair') showDiagnosis();
+  workshop.camera.manual();
+  workshop.focus(selected);
+}
+let swipe = 0;
+el('inspector').addEventListener('touchstart', event => {swipe=event.changedTouches[0]?.clientX??0;},{passive:true});
+el('inspector').addEventListener('touchend', event => {
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+  const change=(event.changedTouches[0]?.clientX??swipe)-swipe;
+  if(Math.abs(change)>64)stepStation(change<0?1:-1);
+},{passive:true});
+for (const tab of document.querySelectorAll<HTMLButtonElement>('[data-level]')) {
+  tab.addEventListener('click', () => {workshop.camera.manual();workshop.level(Number(tab.dataset.level));});
+}
+followSelect.addEventListener('change', () => workshop.follow(followSelect.value));
+select('fault').addEventListener('change', updateFaultButton);
+input('causal-overlay').addEventListener('change', () => workshop.setOverlay(input('causal-overlay').checked));
+if (!document.fullscreenEnabled) button('fullscreen').disabled = true;
+bind('fullscreen', () => {
+  const action = document.fullscreenElement ? document.exitFullscreen() : el('workshop').requestFullscreen();
+  action.catch(() => notice('Fullscreen is unavailable in this browser window.'));
+});
+document.addEventListener('fullscreenchange', () => {
+  button('fullscreen').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Fullscreen workshop');
+});
+
 bind('step', () => {if (workerKind === 'plan') endWorker(); clearPlan(); engine.advance(1); setPlaying(false); draw();});
 bind('reset', () => {start(initial); notice('Returned to the starting configuration.');});
 select('component').addEventListener('change', () => inspect(select('component').value));
@@ -369,6 +481,7 @@ bind('diagnose', () => {setPlaying(false); showDiagnosis(); draw();});
 bind('plan', () => {
   setPlaying(false);
   clearPlan();
+  setMode('repair');
   showDiagnosis();
   draw();
   run({kind:'plan', context: publicContext(engine.config, engine.cash), observations:engine.observations()});
@@ -377,7 +490,9 @@ function apply(actionsToRun: Action[]) {
   try {
     if (workerKind === 'plan') endWorker();
     engine.schedule(actionsToRun);
+    const suspects = inferred;
     clearPlan();
+    workshop.inference(suspects, actionsToRun.map(action => action.node));
     notice('Intervention queued. Watch the line as service finishes.');
     setPlaying(true);
     draw();
@@ -391,6 +506,7 @@ bind('add-challenge', () => {
   if (cart.reduce((total, a) => total + cost(a), cost(action)) > 500) {notice('The challenge permits a maximum of €500.'); return;}
   cart.push(action);
   updateCart();
+  toggleLab(true);
   setTab('experiment');
   notice('Added ' + label(action) + ' to the challenge.');
 });

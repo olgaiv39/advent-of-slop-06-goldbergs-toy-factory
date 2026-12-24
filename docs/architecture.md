@@ -12,7 +12,7 @@ A browser session owns a `FactoryEngine`. The engine validates initial configura
 | `engine/planner.ts` | Enumerate bounded plans and simulate counterfactual orders |
 | `engine/experiments.ts` | Paired experiments, benchmark scenarios and statistics |
 | `engine/config.ts`, `engine/record.ts` | Versioned validation, export and browser-local save |
-| `ui/schematic.ts`, `main.ts` | Replaceable SVG rendering and responsive controls |
+| `workshop/`, `main.ts` | Replaceable Canvas renderer with accessible camera and inspection controls |
 | `worker.ts` | Parallel-to-UI planning and batched experiments with progress and termination |
 
 Configuration v1 stores the topology ID, toy, quantities, unsigned 32-bit seed, six mechanical parameters, explicit faults, repair budget, interventions and an integer horizon. All event times use ticks. Result JSON adds the topology including edges, workpiece histories, current tick, metrics and causal trace. Experiment JSON retains the parent configuration and the evaluated interventions and statistics. Its inputs can be reloaded through the same configuration importer.
