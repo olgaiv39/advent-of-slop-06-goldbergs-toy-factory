@@ -1,0 +1,5 @@
+{
+  "extends":"./tsconfig.json",
+  "compilerOptions":{"types":[],"noEmit":false,"declaration":true,"rootDir":"src/engine","outDir":".engine-build"},
+  "include":["src/engine/**/*.ts"]
+}
