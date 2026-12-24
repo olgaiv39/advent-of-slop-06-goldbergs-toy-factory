@@ -3,6 +3,7 @@
   --night:#171713;--night-deep:#0e100e;--frame:#27231b;--green:#25342a;
   --brass:#b18b52;--trim:#594938;--ivory:#f4dfb9;--dim:#b3a68e;
   --display:'Iowan Old Style','Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;
+  background:var(--night-deep);
 }
 html {background:var(--night-deep);scroll-padding-top:42px}
 body {background:radial-gradient(ellipse at 50% 4%,#30271e 0%,#1b1913 36%,#121411 74%);color:var(--ivory)}
@@ -33,7 +34,7 @@ h1,h2,h3 {font-family:var(--display)}
 .index-separator,.meter-divider {width:1px;background:#7c6347;height:12px;display:inline-block}
 .icon-button {display:grid;place-items:center;min-width:36px;padding:2px}
 .icon-button svg {width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5}
-.room {position:relative;aspect-ratio:1600/642;max-height:calc(100svh - 333px);min-height:290px;isolation:isolate;overflow:hidden;background:#191912}
+.room {position:relative;aspect-ratio:1600/642;max-height:calc(100svh - 333px);min-height:290px;isolation:isolate;overflow:hidden;touch-action:none;background:#191912}
 .room-back {position:absolute;inset:0;background:#241914 var(--workshop-room,none) center / 100% 100% no-repeat}
 .room-back::after {content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0b0c0b44 2%,transparent 23%,#1a120f0a 70%,#1e140d40),radial-gradient(ellipse at 49% 54%,transparent 48%,#100e0b65);pointer-events:none}
 #factory-map {position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline-offset:-3px;-webkit-tap-highlight-color:transparent}

@@ -256,14 +256,22 @@ async function viewports(browser) {
     await page.locator('.floor-nav [data-level="0"]').click();
     if(width===390){
       const ctx=await page.context().newCDPSession(page);
-      const rect=await page.locator('#factory-map').boundingBox();
-      const cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;
+      await page.locator('#room').scrollIntoViewIfNeeded();
+      const centre=await page.locator('#factory-map').evaluate(canvas=>{
+        const r=canvas.getBoundingClientRect(),x=r.x+r.width/2;
+        for(const portion of [.38,.5,.56,.64,.30]){
+          const y=r.y+r.height*portion;
+          if(y>30&&y<innerHeight-30&&[-35,35,-65,65].every(dx=>document.elementFromPoint(x+dx,y)===canvas))return {x,y};
+        }
+        throw new Error('No clear touch surface was visible');
+      });
+      const {x:cx,y:cy}=centre;
       const scale=Number(await page.locator('#room').getAttribute('data-scale'));
       const touches=delta=>[{x:cx-delta,y:cy,id:1},{x:cx+delta,y:cy,id:2}];
       await ctx.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:touches(35)});
       await ctx.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:touches(65)});
       await ctx.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-      await page.waitForFunction(n=>Number(document.querySelector('#room').dataset.scale)>n,scale,timeout);
+      await page.waitForFunction(n=>Number(document.querySelector('#room').dataset.scale)>n+.01,scale,timeout);
       await page.locator('.floor-nav [data-level="0"]').click();
     }
     await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
@@ -275,16 +283,17 @@ async function main(){
   if(output)await fs.mkdir(output,{recursive:true});
   const browser=await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,args:['--no-sandbox']});
   try{
-    await nominal(browser);
-    await variations(browser);
-    await reliability(browser);
-    await viewports(browser);
     const poster=await browser.newPage({viewport:{width:1440,height:756},deviceScaleFactor:5/6});
     await open(poster);
     await poster.click('#play');
     await poster.waitForTimeout(1100);
     await poster.click('#play');
     await snap(poster,'preview');
+    await poster.close();
+    await viewports(browser);
+    await nominal(browser);
+    await variations(browser);
+    await reliability(browser);
     console.log('Chromium passed six viewports, three recipes, five demos, Advent sharing, camera and fullscreen, mechanical obstruction, recovery, cancellation and exports.');
   }finally{await browser.close();}
 }

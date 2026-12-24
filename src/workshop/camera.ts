@@ -15,6 +15,7 @@ export class Camera {
   private pointers=new Map<number,TouchPoint>();
   private lastTap:{at:number;point:Point}|null=null;
   private moved=false;
+  private pinchDistance=0;
   private motion=matchMedia('(prefers-reduced-motion: reduce)');
   follow='';
   private zoomed=false;
@@ -25,6 +26,12 @@ export class Camera {
     surface.addEventListener('pointermove',this.pointerMove);
     surface.addEventListener('pointerup',this.pointerUp);
     surface.addEventListener('pointercancel',e=>this.pointers.delete(e.pointerId));
+    const area=surface.parentElement!;
+    area.addEventListener('touchstart',this.pinchStart,{passive:false});
+    area.addEventListener('touchmove',this.pinchMove,{passive:false});
+    const endPinch=(e:TouchEvent)=>{if(e.touches.length<2)this.pinchDistance=0;};
+    area.addEventListener('touchend',endPinch);
+    area.addEventListener('touchcancel',endPinch);
     surface.addEventListener('wheel',e=>{
       e.preventDefault();
       this.manual();
@@ -97,7 +104,7 @@ export class Camera {
     this.move({x:this.center.x+dx/this.scale,y:this.center.y+dy/this.scale},this.scale,true);
   }
   manual(){this.follow='';this.onGesture();}
-  private local(e:MouseEvent):Point {
+  private local(e:Pick<MouseEvent,'clientX'|'clientY'>):Point {
     const rect=this.surface.getBoundingClientRect();
     return {x:e.clientX-rect.x,y:e.clientY-rect.y};
   }
@@ -112,7 +119,7 @@ export class Camera {
   };
   private pointerMove=(e:PointerEvent)=>{
     const last=this.pointers.get(e.pointerId);
-    if(!last)return;
+    if(!last||e.pointerType==='touch'&&this.pinchDistance>0)return;
     const p=this.local(e),other=[...this.pointers.entries()].find(([id])=>id!==e.pointerId)?.[1];
     if(other){
       this.manual();
@@ -124,6 +131,22 @@ export class Camera {
       this.pan(last.x-p.x,last.y-p.y);
     }
     this.pointers.set(e.pointerId,{...p,startX:last.startX,startY:last.startY});
+  };
+  private pinchStart=(e:TouchEvent)=>{
+    if(e.touches.length<2)return;
+    const a=this.local(e.touches[0]!),b=this.local(e.touches[1]!);
+    this.pinchDistance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+    this.moved=true;
+    if(e.cancelable)e.preventDefault();
+  };
+  private pinchMove=(e:TouchEvent)=>{
+    if(e.touches.length<2||!this.pinchDistance)return;
+    if(e.cancelable)e.preventDefault();
+    const a=this.local(e.touches[0]!),b=this.local(e.touches[1]!);
+    const distance=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+    this.manual();
+    this.zoomAt(distance/this.pinchDistance,portion(a,b));
+    this.pinchDistance=distance;
   };
   private pointerUp=(e:PointerEvent)=>{
     const pointer=this.pointers.get(e.pointerId);
