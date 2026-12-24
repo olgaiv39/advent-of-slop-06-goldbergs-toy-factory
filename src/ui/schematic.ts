@@ -35,7 +35,7 @@ export class Schematic {
     this.lever=el('path',{d:'M266 101l59-1',fill:'none',stroke:'#4c6a5e','stroke-width':7,'stroke-linecap':'round'});
     this.coil=el('path',{fill:'none',stroke:'#a87d45','stroke-width':2});
     this.marker=el('circle',{cx:266,cy:101,r:5,fill:'#29493f'});
-    const obs=new ResizeObserver(()=>{if(this.engine)this.layoutIfNeeded(this.engine);});
+    const obs=new ResizeObserver(()=>{if(this.engine)this.draw(this.engine);});
     obs.observe(svg.parentElement!);
   }
   layoutIfNeeded(engine:FactoryEngine){

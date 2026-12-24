@@ -144,6 +144,7 @@ function drawLog() {
       shortcut.addEventListener('click', () => inspect(entry.node!));
       station.append(shortcut);
     } else station.textContent = 'Factory';
+    if (entry.type === 'fault injected') row.dataset.fault = 'true';
     row.append(create('td', seconds(entry.tick) + ' · #' + entry.id), station,
       create('td', shorten(entry.type) + ' · ' + entry.detail),
       create('td', [entry.job === null ? '' : 'Toy ' + entry.job, entry.cause === null ? '' : 'cause #' + entry.cause].filter(Boolean).join(' · ') || '—'));
@@ -262,7 +263,16 @@ function report(rows: {label: string; metrics: Summary}[], intro: string) {
     m.censored + ' / ' + m.trials, money(m.repairCost)]);
   table.append(head,body);
   wrap.append(table);
-  output.replaceChildren(create('p', intro), wrap);
+  const details = create('details', ''), list = document.createElement('ul');
+  details.append(create('summary', 'Completion times and maintenance'));
+  for (const {label, metrics: m} of rows) {
+    list.append(create('li', label + ' · Successful orders ' + m.success + '/' + m.trials +
+      ' · Mean/median/P90/P95 (s) ' + [m.meanCompletion,m.medianCompletion,m.p90,m.p95].map(n => format(n)).join(' / ') +
+      ' · Availability ' + percent(m.availability) + ' · Mean repair time ' + format(m.meanRepairTime) + ' s' +
+      ' · Mean fault events ' + format(m.meanFaultEvents,2)));
+  }
+  details.append(list);
+  output.replaceChildren(create('p', intro), wrap, details);
 }
 function endWorker() {
   worker?.terminate();
@@ -294,7 +304,8 @@ function run(job: Job) {
       if (job.kind === 'challenge') {
         const {plan: automatic, evaluation} = data.result as ReturnType<typeof challenge>;
         report(evaluation.arms, 'Actions at ' + evaluation.interventionSeconds + ' s. Automated plan · ' +
-          (automatic.actions.map(label).join(' → ') || 'none') + '. ' + evaluation.arms.map(arm => arm.label +
+          (automatic.actions.map(label).join(' → ') || 'none') + '. ' + money(automatic.cost) + ' planned, ' +
+          money(500 - automatic.cost) + ' remaining. ' + evaluation.arms.map(arm => arm.label +
             (arm.metrics.interval[0] >= .99 ? ' meets' : ' has insufficient evidence for') + ' the 99% target.').join(' '));
       } else {
         const rows = data.result as ReturnType<typeof complexityStudy>;

@@ -1,0 +1,11 @@
+# Mechanics
+
+The ramp and spring trigger use fixed-step numerical integration. Coordinates are in metres, seconds, kilograms and radians. Other moving stations are timed process abstractions. The ramp has a 0.82 m rolling coordinate, a 62 g sphere of radius 0.022 m and a hinge with a 0.091 m contact arm and 0.00042 kg·m² inertia.
+
+For a solid sphere on an incline, rolling acceleration is `g(sin θ − μ cos θ) / 1.4`, with rolling angular displacement `Δx/r`. A swept distance test finds crossing of the ramp end or an obstruction within a tick. The impact impulse is `(1 + e)(v − rω) / (1/m + r²/I)` for positive normal closing speed. The impulse reduces ball momentum by `J` and increases lever angular momentum by `rJ`. The ball drops into a catch tray following the impact. A hinged lever then crosses a 0.18 rad release threshold or the toy queue stalls.
+
+The spring starts at a preloaded equilibrium angle of 0.37 rad, with initial work `½k × 0.37²`. A constant opposing torque and damping can stop a weak spring before disengagement. Both hinges use rational damping in the velocity update and fixed travel stops. The latch uses semi-implicit Euler and caps each trajectory at five seconds for the ramp and two for the spring. Collision timing is quantised to one tick. Parameter changes can interrupt and restart a mechanism attempt, with a fresh energy charge. The power and force model applies only to the degrees of freedom documented here.
+
+Motor stations add a nominal power × active-time proxy to explicit gravitational and spring inputs. Conveyor travel time scales inversely with belt speed. The gear, relay, flywheel and elevator visuals represent timed operations and do not resolve meshing teeth, belt slip, bearing forces or linked rigid bodies.
+
+Matter.js offers a general-purpose rigid-body solver and collision events. Planck.js offers Box2D-style constraints and continuous collision support. Both would make broader physical experimentation easier. The small constrained integrator was chosen for direct control of rolling inertia and the latch event, small browser payload and shared headless execution. [Matter.Engine](https://brm.io/matter-js/docs/classes/Engine.html), [Planck simulation](https://piqnt.dev/planck.js/docs/world/simulation.html)

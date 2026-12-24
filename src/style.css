@@ -68,3 +68,5 @@ table button{padding:1px 5px;min-height:0;font-size:12px}#events tr[data-fault=t
 footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 0;color:var(--muted)}
 @media(max-width:850px){#app{width:calc(100% - 28px)}.workspace{grid-template-columns:minmax(0,1fr)}.inspector> :not(.section-head){margin-inline:13px}.bench{grid-template-columns:1fr 1fr}}
 @media(max-width:490px){#app{width:calc(100% - 16px);padding-top:42px}h1{font-size:43px}.edition{font-size:8px}.controls{gap:7px}.selectors,.transport{gap:4px}.inline{font-size:9px}.inline select{font-size:11px;padding-inline:5px}.gauges div{padding-inline:5px}.gauges dt{font-size:8px}.gauges dd{font-size:20px}.section-head h2{font-size:26px}.machine-board{padding:2px}.table-wrap table{min-width:490px}.report-panel .section-head output{font-size:10px}button{min-height:40px}}
+
+.analysis p{font:12px/1.45 var(--sans);margin-top:5px}.analysis small{display:block;color:var(--muted)}.experiment-results details{margin-top:8px}.experiment-results li{font-size:12px;line-height:1.55}.experiment-results>p{font-size:13px;line-height:1.4}
