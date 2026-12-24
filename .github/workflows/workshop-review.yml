@@ -61,7 +61,10 @@ jobs:
           node tests/browser.cjs
       - name: Record reviewed commit
         if: always()
-        run: printf 'CLOCKWORK_COMMIT=%s\n' "$(git cat-file commit HEAD | base64 -w0)"
+        run: |
+          for sha in $(git rev-list dfd3bf4180ca6bcd2a58678b9d59feee34e59ae7..HEAD); do
+            printf 'CLOCKWORK_COMMIT=%s:%s\n' "$sha" "$(git cat-file commit "$sha" | base64 -w0)"
+          done
       - name: Print compact review thumbnails
         if: always()
         run: |

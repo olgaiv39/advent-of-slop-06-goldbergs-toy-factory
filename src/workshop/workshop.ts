@@ -145,6 +145,8 @@ export class Workshop {
       if(this.camera.portrait)this.level(0);
     }
     if(this.lastTick===engine.tick)return;
+    const positions=new Map<number,Point>();
+    for(const [id,location] of this.locations)positions.set(id,this.position(location,this.lastTick));
     const next=engine.display();
     const tick=engine.tick;
     const pointById=new Map(next.map(o=>[o.id,o]));
@@ -183,7 +185,7 @@ export class Workshop {
       if(queued)queueIndex.set(piece.stage,index);
       if(!prior||prior.station.node.id!==id){
         const event=this.trace.findLast(e=>e.job===piece.id&&e.node===id&&['started','order intake','rerouted'].includes(e.type));
-        const start=prior?this.position(prior,this.lastTick):null;
+        const start=positions.get(piece.id);
         const to={x:station.x-40*station.direction,y:station.y};
         if(start&&prior){
           const route=track(prior.station,station);
@@ -295,12 +297,16 @@ export class Workshop {
 
   private position(location:Location,tick:number):Point{
     const {station,queue}=location,o=this.stations.get(station.node.id)?.node,p=o?.progress??0;
-    const t=this.transfers.get(location.job);
-    if(t&&tick>=t.arrival&&tick-t.arrival<HZ*.4&&!this.reduce.matches)return along(t.tail,(tick-t.arrival)/(HZ*.4));
-    if(queue)return {x:station.x-(39+12*(queue-1))*station.direction,y:station.y};
-    if(station.node.family==='counterweight')return {x:station.x-20,y:station.y-17-58*p};
-    if(station.node.family==='dispatch')return {x:station.x-55+120*p,y:station.y-43+32*Math.min(1,p/.72)};
-    return {x:station.x+(-35+70*p)*station.direction,y:station.y};
+    let destination:Point;
+    if(queue)destination={x:station.x-(39+12*(queue-1))*station.direction,y:station.y};
+    else if(station.node.family==='counterweight')destination={x:station.x-20,y:station.y-17-58*p};
+    else if(station.node.family==='dispatch')destination={x:station.x-55+120*p,y:station.y-43+32*Math.min(1,p/.72)};
+    else destination={x:station.x+(-35+70*p)*station.direction,y:station.y};
+    const transfer=this.transfers.get(location.job);
+    if(transfer&&tick>=transfer.arrival&&tick-transfer.arrival<HZ*.4&&!this.reduce.matches){
+      return along([...transfer.tail.slice(0,-1),destination],(tick-transfer.arrival)/(HZ*.4));
+    }
+    return destination;
   }
 
   private drawToy(c:Context,piece:Piece,station:Station,position:Point,product:Product,scale=1){
