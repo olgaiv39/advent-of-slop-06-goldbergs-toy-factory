@@ -1,0 +1,48 @@
+name: Verify the published factory
+on:
+  push:
+    branches: [factory-phase-1-review]
+    paths: [.github/workflows/factory-live.yml]
+permissions:
+  contents: read
+jobs:
+  public:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      FACTORY_URL: https://olgaiv39.github.io/advent-of-slop-06-goldbergs-toy-factory/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Record published source provenance
+        run: |
+          git fetch --depth=12 origin main
+          test "$(git rev-parse FETCH_HEAD)" = "dfd3bf4180ca6bcd2a58678b9d59feee34e59ae7"
+          for sha in $(git rev-list --max-count=10 FETCH_HEAD); do
+            printf 'FACTORY_GIT_OBJECT=%s:%s\n' "$sha" "$(git cat-file commit "$sha" | base64 -w0)"
+          done
+      - name: Wait for the exact release image on GitHub Pages
+        run: |
+          for i in {1..24}; do
+            curl -fsS "${FACTORY_URL}preview.png?release=dfd3bf4180ca6bcd2a58678b9d59feee34e59ae7&attempt=$i" -o "$RUNNER_TEMP/preview.png" || true
+            if test "$(git hash-object "$RUNNER_TEMP/preview.png" 2>/dev/null || true)" = "348ea14987dc1703f89914245dcd86866ba47d2e"; then
+              echo "GitHub Pages serves the exact 1200 × 630 release image."
+              exit 0
+            fi
+            sleep 7
+          done
+          exit 1
+      - name: Run interactive production checks in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" playwright --no-audit --no-fund
+          export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
+          export CHROME_BIN="$(command -v google-chrome)"
+          if [ -z "$CHROME_BIN" ]; then
+            "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+          export CAPTURE_DIR="$PWD/live-output"
+          node tests/browser.cjs
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        if: always()
+        with:
+          name: factory-production-screenshots
+          path: live-output/*
