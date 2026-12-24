@@ -23,3 +23,7 @@ pnpm benchmark
 ## Credits
 
 The workshop plates and sprites are original OpenAI ImageGen artwork. GPT‑6 in Codex implemented the workshop and test suite. Session token totals were unavailable. The Advent badge and Pages workflow originate in the [Quesma Advent template](https://github.com/QuesmaOrg/advent-of-slop-template). The engineering inputs and reliability estimates are illustrative.
+
+## Docker
+
+Run `docker compose up --build` to serve the production build locally. See the [Docker guide](docs/docker.md) for the port, development and validation commands.
