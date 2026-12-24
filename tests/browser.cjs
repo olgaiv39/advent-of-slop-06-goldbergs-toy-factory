@@ -123,9 +123,13 @@ async function main() {
     page.on('console', message => {if (message.type() === 'error') errors.push(message.text());});
     await nominal(browser,page);
     assert.deepEqual(errors,[]);
-    const poster = await browser.newPage({viewport:{width:1200,height:630}});
+    const poster = await browser.newPage({viewport:{width:1440,height:756},deviceScaleFactor:5/6});
     await poster.goto(live);
     await poster.waitForSelector('[data-node="ramp"]');
+    await poster.selectOption('#speed','4');
+    await poster.click('#play');
+    await waitFor(poster, '#events', 'latch crossed');
+    await poster.click('#play');
     await snap(poster,'preview.png');
     await mobile(browser);
     console.log('Chromium passed desktop and mobile layouts, Advent sharing, all five demos, interactive obstruction recovery, paired studies, cancellation and JSON replay.');
