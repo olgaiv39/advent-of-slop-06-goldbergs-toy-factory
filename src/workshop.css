@@ -143,3 +143,9 @@ footer {color:#a3977e;padding-top:15px}
 
 #workshop #feedback{color:#e7c495;background:#211e16;padding:7px 10px;border-top:1px solid #584732}
 #workshop #feedback:empty{display:none}
+
+.delivery {text-align:left;color:#f3d9a8}
+.delivery[aria-expanded=true] {align-items:center;max-width:min(86%,390px);padding:10px 15px 11px 8px;z-index:4}
+.delivery[aria-expanded=true] img {width:clamp(115px,16vw,216px);height:clamp(72px,12vw,138px);padding:4px}
+.delivery[aria-expanded=true] strong {display:block;font-size:clamp(15px,1.9vw,25px);line-height:1.04}
+.delivery[aria-expanded=true] small {font-size:11px;margin-top:3px}

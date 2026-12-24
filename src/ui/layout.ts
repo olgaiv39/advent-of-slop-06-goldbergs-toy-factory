@@ -33,10 +33,10 @@ export const markup=`
         <button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button>
         <button id="overview" type="button" title="Reset camera">Overview</button>
       </div>
-      <div id="delivery" class="delivery" hidden>
+      <button id="delivery" class="delivery" type="button" aria-expanded="false" aria-label="Inspect the last dispatched toy" hidden>
         <img id="delivery-img" alt="">
         <div><p class="eyebrow">Dispatch shelf</p><strong id="delivery-title"></strong><small id="delivery-note"></small></div>
-      </div>
+      </button>
     </div>
     <div class="workshop-console">
       <div class="floor-nav" aria-label="Production levels">

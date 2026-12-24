@@ -230,7 +230,7 @@ export class Workshop {
     if(this.camera.follow==='marble'){
       const ramp=this.scene.stations.get('ramp')!;
       const o=this.stations.get('ramp')?.node;
-      if(o?.pose){const p=ballAt(o.pose);target={x:ramp.x+p.x,y:ramp.y+p.y};}
+      if(o?.pose){const p=ballAt(o.pose,this.engine!.config.mechanics.slope);target={x:ramp.x+p.x,y:ramp.y+p.y};}
       else {const hopper=this.scene.stations.get('hopper')!;target={x:hopper.x+26,y:hopper.y-29};}
     }else if(this.camera.follow==='toy'){
       const values=[...this.locations.values()];
@@ -289,7 +289,7 @@ export class Workshop {
       }
     }
     for(const station of this.scene.stations.values()){
-      c.save();c.translate(station.x,station.y);stationary(c,station,housing);c.restore();
+      c.save();c.translate(station.x,station.y);stationary(c,station,housing,this.engine!.config.mechanics.slope);c.restore();
     }
   }
 
@@ -415,7 +415,7 @@ export class Workshop {
       button.style.transform='translate('+bx.toFixed(1)+'px,'+by.toFixed(1)+'px) translateX(-50%)';
       if(!isVisible(s))continue;
       c.save();c.translate(s.x,s.y);
-      mechanism(c,s,motion.node,motion.phase);
+      mechanism(c,s,motion.node,motion.phase,this.engine.config.mechanics.slope);
       c.restore();
       this.signal(c,s,motion.node,tick);
     }

@@ -80,7 +80,7 @@ async function camera(page) {
   await page.mouse.down();
   await page.mouse.move(bounds.x+bounds.width*.44+85,bounds.y+bounds.height*.55+24,{steps:5});
   await page.mouse.up();
-  assert.notEqual(await room.getAttribute('data-pan'),previous);
+  await page.waitForFunction(old=>document.querySelector('#room').dataset.pan!==old,previous,timeout);
   await page.mouse.wheel(0,-95);
   await page.selectOption('#follow','marble');
   await page.click('#overview');
@@ -139,6 +139,7 @@ async function nominal(browser) {
     await page.click('#play');
     await waitFor(page,'#completed','5 / 5');
     await waitFor(page,'#delivery-note','wrapped and dispatched');
+    await page.click('#delivery');
     await snap(page,'toy-locomotive');
     await replay(page);
   });
@@ -164,6 +165,7 @@ async function variations(browser) {
       await waitFor(page,'#delivery-title',title);
       await waitFor(page,'#completed','5 / 5');
       await page.click('#overview');
+      await page.click('#delivery');
       await snap(page,'toy-'+id);
     }
   });
@@ -249,6 +251,7 @@ async function viewports(browser) {
       await page.waitForFunction(n=>Number(document.querySelector('#room').dataset.scale)>n,scale,timeout);
       await page.locator('[data-level="0"]').click();
     }
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     await snap(page,'viewport-'+width+'x'+height);
     await page.close();
   }

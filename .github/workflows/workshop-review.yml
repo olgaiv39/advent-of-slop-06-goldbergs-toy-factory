@@ -27,7 +27,7 @@ jobs:
         run: |
           pnpm test
           mkdir -p "$RUNNER_TEMP/phase-one" "$PWD/evidence"
-          git archive origin/main src/engine tools/benchmark.mjs package.json tsconfig.engine.json | tar -xf - -C "$RUNNER_TEMP/phase-one"
+          git archive dfd3bf4180ca6bcd2a58678b9d59feee34e59ae7 src/engine tools/benchmark.mjs package.json tsconfig.json tsconfig.engine.json | tar -xf - -C "$RUNNER_TEMP/phase-one"
           "$PWD/node_modules/.bin/tsc" -p "$RUNNER_TEMP/phase-one/tsconfig.engine.json"
           node "$RUNNER_TEMP/phase-one/tools/benchmark.mjs" > "$PWD/evidence/phase-one.json"
           node tools/benchmark.mjs > "$PWD/evidence/phase-two.json"
@@ -59,6 +59,9 @@ jobs:
             sleep 1
           done
           node tests/browser.cjs
+      - name: Record reviewed commit
+        if: always()
+        run: printf 'CLOCKWORK_COMMIT=%s\n' "$(git cat-file commit HEAD | base64 -w0)"
       - name: Print compact review thumbnails
         if: always()
         run: |

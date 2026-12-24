@@ -12,12 +12,13 @@ export const palettes={
 type Finish=keyof typeof palettes;
 const stops=[0,.18,.39,.47,.74,1];
 export const TAU=Math.PI*2;
-export function rampLine(){
-  const span=122,fall=28,radius=Math.hypot(span,fall)*rig.radius/rig.length;
-  return {x:-69,y:-39,span,fall,radius};
+export function rampLine(slope:number){
+  const length=131,span=length*Math.cos(slope),fall=length*Math.sin(slope);
+  const radius=length*rig.radius/rig.length;
+  return {x:-69,y:-12-fall,span,fall,radius,length};
 }
-export function ballAt(pose:Display['pose']){
-  const r=rampLine(),f=(pose?.travel??0)/rig.length;
+export function ballAt(pose:Display['pose'],slope:number){
+  const r=rampLine(slope),f=(pose?.travel??0)/rig.length;
   return {x:r.x+r.span*f,y:r.y+r.fall*f-r.radius-1,spin:pose?.spin??0,radius:r.radius};
 }
 export function oval(c:Brush,x:number,y:number,rx:number,ry:number,fill:string|CanvasGradient){
@@ -164,7 +165,7 @@ function dial(c:Brush,x:number,y:number,p:number,offline:boolean){
   stroke(c,[[x,y],[x+17*Math.sin(a),y-17*Math.cos(a)]],offline?'#665e51':'#7a2c20',1.45);
   hexBolt(c,x,y,2.9);
 }
-export function stationary(c:Brush,s:Station,housing:CanvasImageSource|null){
+export function stationary(c:Brush,s:Station,housing:CanvasImageSource|null,slope:number){
   const id=s.node.id,f=s.node.family;
   c.save();
   c.fillStyle='#100d0b93';oval(c,0,6,s.width*.49,9,c.fillStyle);
@@ -181,8 +182,8 @@ export function stationary(c:Brush,s:Station,housing:CanvasImageSource|null){
       shaded(c,-49,-92,84,8,'copper');shaded(c,-47,-45,82,9,'metal');
       shaded(c,18,-39,36,14,'copper');break;
     case 'ramp':{
-      const {x,y,span,fall}=rampLine();
-      feet(c,122);stand(c,-49,-39,38);stand(c,45,-15,14);
+      const {x,y,span,fall}=rampLine(slope);
+      feet(c,122);stand(c,-49,y+fall*20/span,-y-fall*20/span);stand(c,45,-15,14);
       stroke(c,[[x-2,y+2],[x+span,y+fall+2]],'#1b1512',9);
       stroke(c,[[x-2,y+1],[x+span,y+fall+1]],'#9e7139',6);
       stroke(c,[[x-3,y],[x+span,y+fall]],'#e0bd79',1.8);
@@ -230,7 +231,7 @@ export function stationary(c:Brush,s:Station,housing:CanvasImageSource|null){
   }
   c.restore();
 }
-export function mechanism(c:Brush,s:Station,o:Display,phase:number){
+export function mechanism(c:Brush,s:Station,o:Display,phase:number,slope:number){
   const p=o.progress,f=s.node.family,id=s.node.id,block=o.state==='failed',online=o.signal!=='missing signal';
   c.save();
   switch(f){
@@ -243,13 +244,13 @@ export function mechanism(c:Brush,s:Station,o:Display,phase:number){
       if(o.job!==null)marble(c,26+28*p,-29,5,phase);
       break;
     case 'ramp':{
-      const r=rampLine(),b=ballAt(o.pose), pivot={x:57,y:-2};
+      const r=rampLine(slope),b=ballAt(o.pose,slope),pivot={x:r.x+r.span+4,y:-2};
       if(o.job!==null&&o.pose){
         const caught=b.x>=r.x+r.span-.1;
         marble(c,caught?b.x+8*Math.sin(o.pose.angle):b.x,caught?b.y+11*Math.min(1,o.pose.angle/.18):b.y,b.radius,b.spin);
       }
       c.save();c.translate(pivot.x,pivot.y);c.rotate(o.pose?.angle??0);
-      shaded(c,-3,-Math.hypot(r.span,r.fall)*rig.leverArm/rig.length-3,6,25,'metal');
+      shaded(c,-3,-r.length*rig.leverArm/rig.length-3,6,25,'metal');
       c.restore();hexBolt(c,pivot.x,pivot.y,4);
       break;
     }
@@ -272,6 +273,8 @@ export function mechanism(c:Brush,s:Station,o:Display,phase:number){
         wheel(c,-22,-33,r1,20,phase,'metal');
         wheel(c,21.2,-33,r2,12,pinion,id==='reserve'?'iron':'copper');
       }
+      stroke(c,[[-22,-31],[-22,-5]],'#b79358',2.2);
+      stroke(c,[[21,-30],[21,-5]],'#836644',2.2);
       belt(c,-45,45,-5,phase,4);break;
     case 'belt':belt(c,-51,51,-11,phase);break;
     case 'counterweight':{

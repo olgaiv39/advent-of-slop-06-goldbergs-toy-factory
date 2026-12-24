@@ -163,6 +163,7 @@ function start(config: Configuration) {
   engine = new FactoryEngine(config);
   workshop.sync(engine);
   el('delivery').hidden = true;
+  button('delivery').setAttribute('aria-expanded','false');
   say('workshop-layout',shorten(engine.topology.id));
   say('workshop-count',engine.topology.nodes.length + ' mechanisms');
   reference = cleanReference();
@@ -404,6 +405,7 @@ function togglePlay() {
 }
 bind('play',togglePlay);
 bind('play-small',togglePlay);
+bind('delivery', () => {const node=button('delivery');node.setAttribute('aria-expanded',String(node.getAttribute('aria-expanded')!=='true'));});
 bind('explore', () => {setMode('watch');scrollToPanel('workshop');workshop.focus(selected);});
 bind('break-open', () => setMode('break',true));
 bind('watch-mode', () => setMode('watch'));

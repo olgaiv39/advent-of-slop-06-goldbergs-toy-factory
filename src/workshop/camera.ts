@@ -67,7 +67,7 @@ export class Camera {
     const level=LEVELS[index];
     if(!level)return;
     this.zoomed=true;
-    const visibleWidth=this.portrait?540:1180;
+    const visibleWidth=this.portrait?440:1180;
     this.move(point??{x:WORLD.width/2,y:level.y-39},Math.max(this.fit,this.width/visibleWidth));
   }
   focus(point:Point){
