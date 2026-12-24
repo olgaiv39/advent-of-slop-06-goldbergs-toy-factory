@@ -8,6 +8,7 @@ import { HZ, impact, nominalMechanics, rig, solveMechanism, ticks } from '../.en
 import { planRecovery, publicContext, trialSeed } from '../.engine-build/planner.js';
 import { FactoryEngine, QUEUE_LIMIT } from '../.engine-build/production.js';
 import { decodeConfig, encodeConfig, exportRun } from '../.engine-build/record.js';
+import { compatible, faults } from '../.engine-build/reliability.js';
 
 const physical = {...nominalMechanics, weight: .8, obstruction: 1, springFactor: 1};
 const split = metrics => {const {energyJ, ...rest} = metrics; return [rest, energyJ];};
@@ -149,6 +150,26 @@ test('faults expire, delayed and incorrect sensor data are observably distinct',
   engine.advance(ticks(4));
   assert.equal(engine.observations().find(o => o.id === 'inspect').signal, 'normal');
   assert.equal(engine.history().filter(e => e.type === 'fault ended').length, 2);
+});
+
+test('every supported fault exposes a reading, expires, and can link consequences', () => {
+  const cases = {jam:'gear',friction:'ramp',belt:'belt',weight:'hoist',spring:'spring',slow:'assembly',
+    obstruction:'chute',gate:'gate',late:'inspect',silent:'inspect',reading:'inspect',power:'gear',quality:'inspect'};
+  assert.deepEqual(Object.keys(cases).sort(),Object.keys(faults).sort());
+  for (const [kind,id] of Object.entries(cases)) {
+    const engine = new FactoryEngine({...initialConfig(),topology:'absurd'});
+    assert.ok(compatible(engine.topology.nodes.find(n => n.id === id)).includes(kind));
+    engine.inject({node:id,kind,at:1,duration:HZ,severity:.85});
+    engine.advance(1);
+    assert.equal(engine.observations().find(o => o.id === id).signal,faults[kind].signal,kind);
+    if (kind === 'power') {
+      assert.equal(engine.observations().find(o => o.id === 'gate').signal,'power loss');
+      assert.equal(engine.observations().find(o => o.id === 'ramp').signal,'normal');
+    }
+    engine.advance(HZ);
+    assert.equal(engine.observations().find(o => o.id === id).signal,'normal',kind);
+    assert.ok(engine.history().some(e => e.type === 'fault ended' && e.node === id && e.cause !== null));
+  }
 });
 
 test('paired trials share draws, use held-out seeds and report Wilson intervals', () => {

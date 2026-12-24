@@ -42,6 +42,10 @@ jobs:
             sleep 1
           done
           node tests/browser.cjs
+      - name: Record checkout provenance
+        run: |
+          git fetch origin main
+          printf 'FACTORY_BASE_GIT_OBJECT=%s\n' "$(git cat-file commit origin/main | base64 -w0)"
       - name: Save review screenshots
         if: always()
         run: |
@@ -57,3 +61,8 @@ jobs:
         with:
           name: factory-phase-1-screenshots
           path: qa-output/*
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: factory-phase-1-static-site
+          path: dist/
+          retention-days: 10
