@@ -86,7 +86,6 @@ async function camera(page) {
   const room=page.locator('#room');
   const scale=Number(await room.getAttribute('data-scale'));
   await page.click('#zoom-in');
-  console.log('Camera before zoom:',scale);
   await page.waitForFunction(n=>Number(document.querySelector('#room').dataset.scale)>n+.01,scale,{timeout:8000});
   const c=page.locator('#factory-map');
   const bounds=await c.boundingBox();
@@ -274,8 +273,15 @@ async function viewports(browser) {
       await page.waitForFunction(n=>Number(document.querySelector('#room').dataset.scale)>n+.01,scale,timeout);
       await page.locator('.floor-nav [data-level="0"]').click();
     }
+    if(width===844)await page.locator('#overview').click();
     await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     await snap(page,'viewport-'+width+'x'+height);
+    if(width===375){
+      await page.selectOption('#speed','4');
+      await page.click('#play-small');
+      await page.waitForFunction(()=>Number.parseFloat(document.querySelector('#clock').textContent)>=2,undefined,timeout);
+      await page.click('#play-small');
+    }
     await page.close();
   }
 }

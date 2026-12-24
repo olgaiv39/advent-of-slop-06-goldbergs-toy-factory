@@ -106,7 +106,8 @@ footer {color:#a3977e;padding-top:15px}
   .entry-actions #play {padding-inline:7px}
   .workshop-bar {padding:4px 5px}
   .workshop-index {font-size:8px;gap:4px}
-  .modes {gap:1px}
+  .modes {gap:1px;flex-wrap:nowrap}
+  .workshop-index .index-separator,#workshop-count {display:none}
   .modes button {min-height:35px;padding-inline:5px}
   .room {aspect-ratio:auto;min-height:0;height:51svh;max-height:590px}
   .room-back {background-image:var(--mobile-room,none);background-size:cover;background-position:center 31%}
